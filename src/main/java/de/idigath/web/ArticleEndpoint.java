@@ -2,6 +2,7 @@ package de.idigath.web;
 
 import de.idigath.model.ArticleDto;
 import de.idigath.model.ArticleOverview;
+import de.idigath.model.ProblemDetail;
 import de.idigath.service.ArticleService;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -51,8 +52,12 @@ public class ArticleEndpoint {
         @APIResponse(responseCode = "404", description = "No article with the given slug"),
         @APIResponse(
                 responseCode = "504",
-                description = "Database query timeout",
-                content = @Content(mediaType = "text/plain"))
+                description =
+                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class)))
     })
     public RestResponse<ArticleDto> getArticle(
             @Parameter(description = "Exact article slug (URL-friendly unique identifier)")
@@ -80,8 +85,12 @@ public class ArticleEndpoint {
                 content = @Content(schema = @Schema(implementation = ArticleOverview.class))),
         @APIResponse(
                 responseCode = "504",
-                description = "Database query timeout",
-                content = @Content(mediaType = "text/plain"))
+                description =
+                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class)))
     })
     public RestResponse<ArticleOverview> searchArticle(
             @Parameter(
@@ -118,11 +127,19 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "400",
                 description =
-                        "Malformed request body or failed validation; response body lists the invalid fields"),
+                        "Malformed request body or failed validation; the body is an RFC 9457 problem detail (application/problem+json) listing the invalid fields in its 'errors' extension member",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
         @APIResponse(
                 responseCode = "504",
-                description = "Database query timeout",
-                content = @Content(mediaType = "text/plain"))
+                description =
+                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class)))
     })
     public RestResponse<ArticleDto> addNewArticle(
             @Parameter(description = "New article payload") @Valid ArticleDto newArticle,
@@ -142,8 +159,12 @@ public class ArticleEndpoint {
         @APIResponse(responseCode = "404", description = "No article with the given slug"),
         @APIResponse(
                 responseCode = "504",
-                description = "Database query timeout",
-                content = @Content(mediaType = "text/plain"))
+                description =
+                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class)))
     })
     public RestResponse<Void> deleteArticle(
             @Parameter(description = "Exact article slug (URL-friendly unique identifier)")
@@ -168,12 +189,20 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "400",
                 description =
-                        "Request body failed validation; response body lists the invalid fields"),
+                        "Request body failed validation; the body is an RFC 9457 problem detail (application/problem+json) listing the invalid fields in its 'errors' extension member",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
         @APIResponse(responseCode = "404", description = "No article with this slug"),
         @APIResponse(
                 responseCode = "504",
-                description = "Database query timeout",
-                content = @Content(mediaType = "text/plain"))
+                description =
+                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class)))
     })
     public RestResponse<ArticleDto> editArticle(
             @Parameter(description = "Exact article slug (URL-friendly unique identifier)")

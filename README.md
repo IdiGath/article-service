@@ -112,6 +112,7 @@ DEV_LIQUIBASE_USER_PASSWORD=liquibasepassword
 - [Using liquibase in Quarkus](https://quarkus.io/guides/liquibase)
 - [Development and Testing of Quarkus applications using Testcontainers](https://testcontainers.com/guides/development-and-testing-quarkus-application-using-testcontainers)
 - [Context and Dependency Injection](https://quarkus.io/guides/cdi)
+- [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html)
 
 ## Testing
 

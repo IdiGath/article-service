@@ -121,6 +121,80 @@ public class ArticleEndpointTest {
     }
 
     @Test
+    void addNewArticle_validBody_returns201WithLocationHeader() {
+        String title = "Endpoint post test article";
+
+        given().contentType(ContentType.JSON)
+                .body(articleJson(title, "Post summary"))
+                .when()
+                .post()
+                .then()
+                .statusCode(201)
+                .header("Location", containsString(slugOf(title)))
+                .body("title", equalTo(title))
+                .body("slug", equalTo(slugOf(title)));
+
+        when().delete("/{slug}", slugOf(title)).then().statusCode(204);
+    }
+
+    @Test
+    void addNewArticle_missingTitle_returns400ProblemDetail() {
+        String bodyWithoutTitle =
+                """
+                {
+                  "logoUrl": "https://example.com/logos/test.png",
+                  "summary": "Summary",
+                  "textContent": "Test content",
+                  "sources": [],
+                  "tags": []
+                }
+                """;
+        given().contentType(ContentType.JSON)
+                .body(bodyWithoutTitle)
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .header("Content-Type", containsString("application/problem+json"))
+                .body("type", equalTo("https://idigath.de/problems/validation-failed"))
+                .body("title", equalTo("Validation Failed"))
+                .body("status", equalTo(400))
+                .body("instance", equalTo("/api/articles"))
+                .body("errors", hasItem(containsString("title")));
+    }
+
+    @Test
+    void addNewArticle_malformedJson_returns400ProblemDetail() {
+        given().contentType(ContentType.JSON)
+                .body("{ this is not valid json")
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .header("Content-Type", containsString("application/problem+json"))
+                .body("type", equalTo("https://idigath.de/problems/malformed-request"))
+                .body("title", equalTo("Malformed Request Body"))
+                .body("status", equalTo(400));
+    }
+
+    @Test
+    void openApiSpec_post400And504_documentProblemDetailSchema() {
+        // TestHTTPEndpoint pins RestAssured's base path to /api/articles; the OpenAPI endpoint
+        // lives at the server root, so the base path is reset for this request.
+        given().basePath("")
+                .when()
+                .get("/q/openapi?format=JSON")
+                .then()
+                .statusCode(200)
+                .body(
+                        "paths.'/api/articles'.post.responses.'400'.content.'application/problem+json'.schema.'$ref'",
+                        containsString("ProblemDetail"))
+                .body(
+                        "paths.'/api/articles'.post.responses.'504'.content.'application/problem+json'.schema.'$ref'",
+                        containsString("ProblemDetail"));
+    }
+
+    @Test
     void editArticle_existingSlug_returns200AndUpdatesArticle() {
         String title = "Endpoint edit test article";
         String slug = persistTestArticle(title);
