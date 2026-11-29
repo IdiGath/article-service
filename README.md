@@ -2,7 +2,7 @@
 
 This project provides a backend service for managing blog articles.
 
-**Status:** Work in progress. GET article by title, search with pagination, update (PUT) and DELETE by title are implemented and tested. Create (POST) is still a stub returning a hardcoded response. Not production-ready.
+**Status:** Work in progress. GET article by slug, search with pagination, create (POST), update (PUT) and DELETE by slug are implemented and tested. Not production-ready.
 
 ## Architecture
 The project consists of:
@@ -13,10 +13,12 @@ The architecture is documented following the arc42 template in [docs/architectur
 
 ## Key Features
 - **Article storage** in PostgreSQL (Markdown format)
-- **Article search** by title and tags (case-insensitive, supports multiple tags with AND logic)
+- **Article search** by text (case-insensitive substring on title) and tags (AND logic)
 - **Pagination** for article lists
-- **Article deletion** by exact title match (case-insensitive)
-- **Article update** by exact title match (case-insensitive)
+- **Article retrieval** by exact slug match
+- **Article creation** (POST) with auto-generated unique slug
+- **Article deletion** by exact slug match
+- **Article update** by exact slug match (slug is frozen on rename, URL stays stable)
 - **REST API** for content access
 - TODO **AI-powered article classification and spell-checking** (on article creation via POST: auto-suggest tags/categories from content, check spelling without altering writing style)
 - TODO **Markdown-to-HTML parsing** (converts stored Markdown to HTML before returning it to the client)
