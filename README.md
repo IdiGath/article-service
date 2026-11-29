@@ -56,6 +56,7 @@ docker compose up -d
 | `make generate-dev-sql` | Generate the DevServices init SQL script |
 | `make clean-dev-sql` | Clean up generated SQL files |
 | `make reset-db` | Stop containers, delete database data and generated SQL (full reset) |
+| `make setup-hooks` | Enable the repo's git hooks (pre-commit runs `spotless:check`) — one-time per clone |
 
 ### Quick Start
 ```bash
