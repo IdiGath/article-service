@@ -24,7 +24,7 @@ Global agent rules (user-level AGENTS.md) apply on top of this file; project con
 
 ## Gotchas (from commit history — intentional decisions, do not "fix")
 - Wildcard search in title is intentionally blocked (c2d433a) — do not re-enable.
-- Search switched from title to slug (787821f) — slug is the lookup key, not title.
+- Lookup by slug for GET/PUT/DELETE switched from title (787821f) — slug is the resource key; the `/search?text=` endpoint still matches text against the title (substring, case-insensitive).
 - Double tag insert fixed (4363e4f) — tag uniqueness is enforced, do not remove the guard.
 - ConcurrentModificationException in sources fixed (27312be) — collect new sources separately, add after the loop; never mutate a collection while streaming over it.
 - API page parameter is 1-based (c9431bb) — page 1 is the first page, not 0.
