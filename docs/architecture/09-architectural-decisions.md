@@ -47,3 +47,42 @@ extended to mTLS when security is implemented.
 - identity-provider becomes a hard runtime dependency for token issuance and JWKS.
 - mTLS remains a client-authentication method *within* OAuth2, not a separate
   protocol; the grant stays `client_credentials` and tokens stay JWT bearer.
+
+## ADR-0003 — Lint the generated OpenAPI spec with Redocly CLI; keep the check red until authentication exists
+
+- **Status:** accepted
+- **Date:** 2026-12-04
+
+**Context.** The OpenAPI document is the API contract for blog-gateway and a
+future consumer (AI agents). A syntactically valid spec is not necessarily
+understandable: descriptions may be empty or generic, operationIds may be
+missing, error responses may be undeclared. The spec is generated from JAX-RS
+annotations, so its quality is the quality of those annotations. A linter makes
+forgotten requirements visible.
+
+**Decision.**
+- The spec is stored at build time in `target/openapi/`
+  (`quarkus.smallrye-openapi.store-schema-directory`), both JSON and YAML.
+- Linting uses Redocly CLI `2.87.0`, pinned in the `makefile`, with the built-in
+  `recommended` ruleset and no `redocly.yaml` overrides.
+- The single entry point is `make openapi-lint` (rebuild the spec, then lint it).
+- No CI: this is a hobby project and infrastructure is out of scope for now. No
+  git hook until the check can pass (see below).
+- `security-defined` remains an error. No ignore file, no severity override:
+  while the API has no authentication (ADR-0002 pending), the lint result is
+  intentionally red.
+
+**Alternatives.** Spectral — same category, deferred; not evaluated in depth.
+No linting — leaves spec regressions invisible. CI or pre-commit gate now —
+would either block every commit or require silencing the security rule, hiding
+a real gap.
+
+**Consequences.**
+- Node.js/npm becomes a dev prerequisite for `make openapi-lint` only (Redocly
+  runs via `npx`); it is not part of the service artifact.
+- The check cannot gate commits or CI until ADR-0002 is implemented; adding the
+  hook is deferred until then.
+- The `recommended` ruleset catches formal gaps, not semantic ones. It does not
+  flag, for example, the empty `content` of the 201/200 responses or the 404
+  responses without an RFC 9457 body; human review remains necessary.
+- Redocly version bumps are deliberate: the version is pinned in the `makefile`.

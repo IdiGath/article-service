@@ -10,3 +10,4 @@
 | 6 | **Profile-based configuration** (`%dev` / `%prod`) with secrets only in env vars / `.env` | Same artifact for dev and prod; no credentials in git |
 | 7 | **DevServices for dev, docker-compose for standalone DB** | Zero-setup dev loop (`make dev`), reproducible environments |
 | 8 | **Tests**: JUnit 5 + Mockito + REST Assured + AssertJ, coverage via JaCoCo | Quality goal 2 (testability); `make test`, `./mvnw clean verify` |
+| 9 | **OpenAPI spec generated at build and linted** with Redocly CLI `recommended` (`make openapi-lint`) | Contract quality checked mechanically; the check is intentionally red until authentication exists (see ADR-0003) |
