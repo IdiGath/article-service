@@ -2,7 +2,7 @@
 DEV_TEMPLATE := ./src/main/resources/db/dev/templates/init-dev-user-template.sql
 DEV_OUTPUT := ./src/main/resources/db/dev/target/init-dev-user.sql
 
-.PHONY: generate-dev-sql clean-dev-sql reset-db build dev test setup-hooks
+.PHONY: generate-dev-sql clean-dev-sql reset-db build dev test openapi-lint setup-hooks
 
 # One-time per clone: enable the repo's git hooks (pre-commit runs spotless:check)
 setup-hooks:
@@ -33,3 +33,10 @@ dev:
 
 test:
 	./mvnw test
+
+# Lint the generated OpenAPI spec with the Redocly recommended ruleset.
+# The spec is a build artifact: this target regenerates it before linting.
+# Expected to fail until security-defined errors are resolved (task #14).
+openapi-lint:
+	./mvnw -q package -DskipTests
+	npx --yes @redocly/cli@2.87.0 lint target/openapi/openapi.yaml --format=stylish

@@ -45,6 +45,7 @@ docker compose up -d
 - Maven (or use the provided `./mvnw` wrapper)
 - Docker or Podman (for DevServices to auto-start PostgreSQL)
 - `gettext` (provides `envsubst`, required for `make generate-dev-sql`)
+- Node.js 20.19+ (or 22.12+) with npm 10+ — only for `make openapi-lint` (Redocly CLI runs through `npx`)
 
 ### Using the Makefile
 
@@ -53,6 +54,7 @@ docker compose up -d
 | `make dev` | Start Quarkus in development mode (DevServices auto-starts PostgreSQL) |
 | `make build` | Build the project with Maven |
 | `make test` | Run unit and integration tests |
+| `make openapi-lint` | Lint the generated OpenAPI spec with Redocly (currently fails until authentication is implemented) |
 | `make generate-dev-sql` | Generate the DevServices init SQL script |
 | `make clean-dev-sql` | Clean up generated SQL files |
 | `make reset-db` | Stop containers, delete database data and generated SQL (full reset) |
@@ -102,6 +104,20 @@ DEV_LIQUIBASE_USER_PASSWORD=liquibasepassword
 - [Swagger UI](http://localhost:8080/q/swagger-ui/)
 - [OpenAPI Spec](http://localhost:8080/q/openapi)
 - [OpenAPI Spec (JSON)](http://localhost:8080/q/openapi?format=json)
+
+### Linting the spec
+
+The OpenAPI document is generated at build time into `target/openapi/` (both `openapi.json` and `openapi.yaml`; configured via `quarkus.smallrye-openapi.store-schema-directory` in `application.properties`). Regenerate it and run the linter with:
+
+```bash
+make openapi-lint
+```
+
+The target runs [Redocly CLI](https://redocly.com/docs/cli/) version `2.87.0` (pinned in the `makefile`) with the built-in `recommended` ruleset. There is no `redocly.yaml` yet, so the defaults apply.
+
+The check currently fails: the API has no authentication, and the `security-defined` rule reports an error for every operation. This is deliberate — the rule stays an error until the JWT/OAuth2 task is implemented, so the lint result reflects the real state of the API. Warnings (`operation-operationId`, `no-server-example.com`, `no-invalid-schema-examples`, `operation-4xx-response`) do not fail the check by themselves.
+
+The linter is not wired into the git hooks or CI yet; the hook will be added once authentication exists and the check can pass.
 
 ## Sources that were useful
 - [Simplified Hibernate ORM with Panache](https://quarkus.io/guides/hibernate-orm-panache)
