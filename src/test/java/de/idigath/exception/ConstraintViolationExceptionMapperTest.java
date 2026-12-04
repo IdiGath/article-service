@@ -29,7 +29,6 @@ class ConstraintViolationExceptionMapperTest {
             new ConstraintViolationExceptionMapper();
 
     @Test
-    @SuppressWarnings("unchecked")
     void toResponse_violations_returns400ProblemDetailWithErrorsExtension() {
         ConstraintViolation<?> violation = mock(ConstraintViolation.class);
         Path path = mock(Path.class);

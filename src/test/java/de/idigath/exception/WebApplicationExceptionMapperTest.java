@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.core.JsonLocation;
 import com.fasterxml.jackson.core.JsonParseException;
 import de.idigath.model.ProblemDetail;
 import de.idigath.model.ProblemType;
@@ -29,7 +28,7 @@ class WebApplicationExceptionMapperTest {
         UriInfo uriInfo = mock(UriInfo.class);
         when(uriInfo.getRequestUri()).thenReturn(URI.create("http://localhost:8080/api/articles"));
         mapper.uriInfo = uriInfo;
-        var parseFailure = new JsonParseException("Unexpected character", JsonLocation.NA);
+        var parseFailure = new JsonParseException("Unexpected character");
         var exception = new WebApplicationException(parseFailure, Response.Status.BAD_REQUEST);
 
         Response response = mapper.toResponse(exception);
