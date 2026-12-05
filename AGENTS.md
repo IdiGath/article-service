@@ -31,7 +31,7 @@ Global agent rules (user-level AGENTS.md) apply on top of this file; project con
 - DevServices PostgreSQL runs on port 8085, app on 8080 (8b59c14) — avoids port clash with docker-compose.
 - Slug, id and timestamps are read-only in DTOs (5a8e266) — client cannot set them on POST/PUT.
 - No duplicate `@Transactional` on service methods (dba9057) — one per method is enough.
-- OpenAPI lint is intentionally red until auth (#14) and 404 problem bodies (#64); do not silence `security-defined` or the RFC 9457 rule (ADR-0003, ADR-0004).
+- OpenAPI lint is intentionally red until auth (#14); do not silence `security-defined` or the RFC 9457 rule (ADR-0003, ADR-0004).
 
 ## Where to look (key call chains, central classes)
 - REST API: `web/ArticleEndpoint.java` → `service/ArticleService.java` → `entity/Article.java` (Panache)

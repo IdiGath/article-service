@@ -105,8 +105,9 @@ configuration may contain rules; the "no `redocly.yaml`" part of ADR-0003 is
 superseded. `security-defined` remains an error and is not overridden.
 
 **Consequences.**
-- 404 responses without a problem body now fail `make openapi-lint` (currently
-  GET, PUT and DELETE — tracked in task #64).
+- 404 responses without a problem body fail `make openapi-lint`; fixed for GET,
+  PUT and DELETE in task #64 (2026-12-05), the rule now guards against
+  regression.
 - 5xx responses are not covered by this rule; 504 already returns problem+json.
 - The rule checks the media type and the presence of `title`/`type`, not the
   semantic quality of the error body.

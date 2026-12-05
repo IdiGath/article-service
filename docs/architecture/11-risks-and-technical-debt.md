@@ -18,8 +18,8 @@ single place: [README → Key Features](../README.md#key-features). This section
 deliberately does not duplicate them.
 
 Spec-level debt (ADR-0003, ADR-0004): the OpenAPI lint check is red until
-authentication exists (ADR-0002) and until the 404 responses carry an RFC 9457
-body (task #64). Known findings not yet fixed: missing `operationId` on all
-operations and empty `content` for the 201 (POST) and 200 (PUT) responses. The
-empty success content is not detected by the ruleset; the missing 404 bodies
-are enforced by `operation-4xx-problem-details-rfc7807`.
+authentication exists (ADR-0002). Known findings not yet fixed: missing
+`operationId` on all operations (task #70) and empty `content` for the 201
+(POST) and 200 (PUT) responses (task #66); the latter is not detected by the
+ruleset. 404 problem bodies are fixed (#64) and enforced by
+`operation-4xx-problem-details-rfc7807`.
