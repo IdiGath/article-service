@@ -42,6 +42,7 @@ public class ArticleEndpoint {
     @Path("/{slug}")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(
+            operationId = "getArticle",
             summary = "Get an article by slug",
             description =
                     "Exact slug match. The slug is the URL-friendly identifier generated from the title on creation.")
@@ -78,6 +79,7 @@ public class ArticleEndpoint {
     @Path("/search")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(
+            operationId = "searchArticle",
             summary = "Search articles by text and/or tags",
             description =
                     "Text query is a case-insensitive substring match on the title; "
@@ -122,6 +124,7 @@ public class ArticleEndpoint {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(
+            operationId = "addNewArticle",
             summary = "Create an article",
             description =
                     "Persists a new article. Responds 201 with the created article in the body "
@@ -160,7 +163,10 @@ public class ArticleEndpoint {
 
     @DELETE
     @Path("/{slug}")
-    @Operation(summary = "Delete an article by slug", description = "Exact slug match.")
+    @Operation(
+            operationId = "deleteArticle",
+            summary = "Delete an article by slug",
+            description = "Exact slug match.")
     @APIResponses({
         @APIResponse(responseCode = "204", description = "Article deleted"),
         @APIResponse(
@@ -195,6 +201,7 @@ public class ArticleEndpoint {
     @Path("/{slug}")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(
+            operationId = "editArticle",
             summary = "Update an article",
             description =
                     "Updates an article with an exact slug match. The slug never changes (a renamed title keeps the URL stable). Responds with 200 and last-Modified header.")
