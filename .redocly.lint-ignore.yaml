@@ -1,0 +1,9 @@
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+# Note: the spec in target/openapi/ is generated (make build), so suppressions live here,
+# keyed by JSON pointer, not by line number.
+# security-defined is intentionally NOT ignored: stays red until auth (#14) — ADR-0003/ADR-0004.
+target/openapi/openapi.yaml:
+  operation-4xx-response:
+    # searchArticle returns 200 with an empty list when nothing matches — no 4xx applies by design
+    - '#/paths/~1api~1articles~1search/get/responses'
