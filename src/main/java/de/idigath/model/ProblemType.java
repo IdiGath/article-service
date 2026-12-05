@@ -15,6 +15,8 @@ public enum ProblemType {
      * {@code errors} extension member.
      */
     VALIDATION_FAILED("validation-failed", "Validation Failed"),
+    /** No resource exists for the given identifier (HTTP 404). */
+    NOT_FOUND("not-found", "Resource Not Found"),
     /** The database did not answer within the configured statement timeout (HTTP 504). */
     QUERY_TIMEOUT("query-timeout", "Database Query Timeout");
 

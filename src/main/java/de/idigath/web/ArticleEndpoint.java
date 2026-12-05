@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -49,7 +50,13 @@ public class ArticleEndpoint {
                 responseCode = "200",
                 description = "Article found",
                 content = @Content(schema = @Schema(implementation = ArticleDto.class))),
-        @APIResponse(responseCode = "404", description = "No article with the given slug"),
+        @APIResponse(
+                responseCode = "404",
+                description = "No article with the given slug",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
         @APIResponse(
                 responseCode = "504",
                 description =
@@ -156,7 +163,14 @@ public class ArticleEndpoint {
     @Operation(summary = "Delete an article by slug", description = "Exact slug match.")
     @APIResponses({
         @APIResponse(responseCode = "204", description = "Article deleted"),
-        @APIResponse(responseCode = "404", description = "No article with the given slug"),
+        @APIResponse(
+                responseCode = "404",
+                description =
+                        "No article with the given slug; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
         @APIResponse(
                 responseCode = "504",
                 description =
@@ -171,7 +185,10 @@ public class ArticleEndpoint {
                     @PathParam("slug")
                     String slug) {
         var rows = articleService.deleteArticleBySlug(slug);
-        return rows == 0 ? RestResponse.notFound() : RestResponse.noContent();
+        if (rows == 0) {
+            throw new NotFoundException("Article with slug: " + slug + " not found");
+        }
+        return RestResponse.noContent();
     }
 
     @PUT
@@ -194,7 +211,14 @@ public class ArticleEndpoint {
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
                                 schema = @Schema(implementation = ProblemDetail.class))),
-        @APIResponse(responseCode = "404", description = "No article with this slug"),
+        @APIResponse(
+                responseCode = "404",
+                description =
+                        "No article with this slug; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
         @APIResponse(
                 responseCode = "504",
                 description =

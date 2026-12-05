@@ -34,8 +34,15 @@ public class ArticleEndpointTest {
     }
 
     @Test
-    void getArticle_nonExistentSlug_returns404() {
-        when().get("/{slug}", "some-nonexistent-article-slug").then().statusCode(404);
+    void getArticle_nonExistentSlug_returns404ProblemDetail() {
+        when().get("/{slug}", "some-nonexistent-article-slug")
+                .then()
+                .statusCode(404)
+                .header("Content-Type", containsString("application/problem+json"))
+                .body("type", equalTo("https://idigath.de/problems/not-found"))
+                .body("title", equalTo("Resource Not Found"))
+                .body("status", equalTo(404))
+                .body("instance", equalTo("/api/articles/some-nonexistent-article-slug"));
     }
 
     @Test
@@ -48,8 +55,14 @@ public class ArticleEndpointTest {
     }
 
     @Test
-    void deleteArticle_nonExistentSlug_returns404() {
-        when().delete("/{slug}", "some-nonexistent-article-slug").then().statusCode(404);
+    void deleteArticle_nonExistentSlug_returns404ProblemDetail() {
+        when().delete("/{slug}", "some-nonexistent-article-slug")
+                .then()
+                .statusCode(404)
+                .header("Content-Type", containsString("application/problem+json"))
+                .body("type", equalTo("https://idigath.de/problems/not-found"))
+                .body("title", equalTo("Resource Not Found"))
+                .body("status", equalTo(404));
     }
 
     @Test
@@ -226,7 +239,10 @@ public class ArticleEndpointTest {
                 .when()
                 .put("/{slug}", "some-nonexistent-article-slug")
                 .then()
-                .statusCode(404);
+                .statusCode(404)
+                .header("Content-Type", containsString("application/problem+json"))
+                .body("type", equalTo("https://idigath.de/problems/not-found"))
+                .body("status", equalTo(404));
     }
 
     @Test
