@@ -113,11 +113,11 @@ The OpenAPI document is generated at build time into `target/openapi/` (both `op
 make openapi-lint
 ```
 
-The target runs [Redocly CLI](https://redocly.com/docs/cli/) version `2.87.0` (pinned in the `makefile`) with the built-in `recommended` ruleset. There is no `redocly.yaml` yet, so the defaults apply.
+The target runs [Redocly CLI](https://redocly.com/docs/cli/) version `2.87.0` (pinned in the `makefile`) with the built-in `recommended` ruleset plus one project rule in `redocly.yaml`: `operation-4xx-problem-details-rfc7807: error`, which requires every 4xx response to use `application/problem+json` with `title` and `type` (see ADR-0004).
 
-The check currently fails: the API has no authentication, and the `security-defined` rule reports an error for every operation. This is deliberate — the rule stays an error until the JWT/OAuth2 task is implemented, so the lint result reflects the real state of the API. Warnings (`operation-operationId`, `no-server-example.com`, `no-invalid-schema-examples`, `operation-4xx-response`) do not fail the check by themselves.
+The check currently fails for two reasons: the API has no authentication (`security-defined` errors on every operation), and the 404 responses of GET, PUT and DELETE carry no problem body. Both are deliberate — the rules stay errors until the JWT/OAuth2 task (#14) and the 404 fix (#64) are done, so the lint result reflects the real state of the API. Warnings (`operation-operationId`, `no-server-example.com`, `no-invalid-schema-examples`, `operation-4xx-response`) do not fail the check by themselves.
 
-The linter is not wired into the git hooks or CI yet; the hook will be added once authentication exists and the check can pass.
+The linter is not wired into the git hooks or CI yet; the hook will be added once authentication and the 404 problem bodies are fixed and the check can pass.
 
 ## Sources that were useful
 - [Simplified Hibernate ORM with Panache](https://quarkus.io/guides/hibernate-orm-panache)

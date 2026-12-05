@@ -50,7 +50,7 @@ extended to mTLS when security is implemented.
 
 ## ADR-0003 — Lint the generated OpenAPI spec with Redocly CLI; keep the check red until authentication exists
 
-- **Status:** accepted
+- **Status:** accepted (amended by ADR-0004)
 - **Date:** 2026-12-04
 
 **Context.** The OpenAPI document is the API contract for blog-gateway and a
@@ -86,3 +86,27 @@ a real gap.
   flag, for example, the empty `content` of the 201/200 responses or the 404
   responses without an RFC 9457 body; human review remains necessary.
 - Redocly version bumps are deliberate: the version is pinned in the `makefile`.
+
+## ADR-0004 — Enable the RFC 9457 4xx lint rule in a minimal Redocly config
+
+- **Status:** accepted
+- **Date:** 2026-12-05
+
+**Context.** ADR-0003 chose the `recommended` ruleset and no configuration
+file. Manual review found that 404 responses carry no RFC 9457 body while 400
+and 504 do; `recommended` does not check problem details on 4xx responses. A
+ready-made Redocly rule exists: `operation-4xx-problem-details-rfc7807`
+(default `off` in `recommended`), which requires `application/problem+json`
+with `title` and `type` for every 4xx response.
+
+**Decision.** Add a minimal `redocly.yaml` that extends `recommended` and sets
+`operation-4xx-problem-details-rfc7807: error`. This amends ADR-0003: a lint
+configuration may contain rules; the "no `redocly.yaml`" part of ADR-0003 is
+superseded. `security-defined` remains an error and is not overridden.
+
+**Consequences.**
+- 404 responses without a problem body now fail `make openapi-lint` (currently
+  GET, PUT and DELETE — tracked in task #64).
+- 5xx responses are not covered by this rule; 504 already returns problem+json.
+- The rule checks the media type and the presence of `title`/`type`, not the
+  semantic quality of the error body.
