@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS public.tags (
     id BIGINT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.article_tags (
@@ -15,5 +15,7 @@ CREATE TABLE IF NOT EXISTS public.article_tags (
         REFERENCES public.tags(id)
         ON DELETE CASCADE
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tags_ci ON public.tags (lower(name));
 CREATE SEQUENCE IF NOT EXISTS public.tags_SEQ INCREMENT BY 50 OWNED BY public.tags.id;
 ALTER TABLE public.tags ALTER COLUMN id SET DEFAULT nextval('public.tags_SEQ');
