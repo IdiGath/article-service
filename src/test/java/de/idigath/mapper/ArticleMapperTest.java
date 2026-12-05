@@ -21,14 +21,14 @@ class ArticleMapperTest {
                 new ArticleDto(
                         "Title",
                         "client-supplied-slug",
-                        "https://example.com/logo.png",
+                        "https://api.idigath.com/logo.png",
                         "Summary",
                         "Text",
                         LocalDateTime.of(2000, 1, 1, 0, 0),
                         LocalDateTime.of(2000, 1, 2, 0, 0),
                         Set.of(
                                 new SourceDto(
-                                        "Source title", "https://example.com/source", "p. 42")),
+                                        "Source title", "https://api.idigath.com/source", "p. 42")),
                         Set.of(new TagDto("Java")));
 
         var entity = ArticleMapper.INSTANCE.articleDtoToArticle(dto);
@@ -38,7 +38,7 @@ class ArticleMapperTest {
         assertThat(entity.createdAt).isNull();
         assertThat(entity.updatedAt).isNull();
         assertThat(entity.title).isEqualTo("Title");
-        assertThat(entity.logoUrl).isEqualTo("https://example.com/logo.png");
+        assertThat(entity.logoUrl).isEqualTo("https://api.idigath.com/logo.png");
         assertThat(entity.summary).isEqualTo("Summary");
         assertThat(entity.textContent).isEqualTo("Text");
         assertThat(entity.sources).hasSize(1);

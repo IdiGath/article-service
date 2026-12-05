@@ -155,7 +155,7 @@ public class ArticleEndpointTest {
         String bodyWithoutTitle =
                 """
                 {
-                  "logoUrl": "https://example.com/logos/test.png",
+                  "logoUrl": "https://api.idigath.com/logos/test.png",
                   "summary": "Summary",
                   "textContent": "Test content",
                   "sources": [],
@@ -280,7 +280,7 @@ public class ArticleEndpointTest {
         String bodyWithoutTitle =
                 """
                 {
-                  "logoUrl": "https://example.com/logos/test.png",
+                  "logoUrl": "https://api.idigath.com/logos/test.png",
                   "summary": "Summary",
                   "textContent": "Test content",
                   "sources": [],
@@ -331,7 +331,7 @@ public class ArticleEndpointTest {
                 """
                 {
                   "title": "%s",
-                  "logoUrl": "https://example.com/logos/test.png",
+                  "logoUrl": "https://api.idigath.com/logos/test.png",
                   "summary": "Summary",
                   "textContent": "Test content",
                   "tags": []
@@ -409,7 +409,7 @@ public class ArticleEndpointTest {
                     Article article = new Article();
                     article.title = title;
                     article.slug = slug;
-                    article.logoUrl = "https://example.com/logos/test.png";
+                    article.logoUrl = "https://api.idigath.com/logos/test.png";
                     article.summary = "Test summary";
                     article.textContent = "Test content";
                     article.persist();
@@ -425,7 +425,7 @@ public class ArticleEndpointTest {
         return """
         {
           "title": "%s",
-          "logoUrl": "https://example.com/logos/test.png",
+          "logoUrl": "https://api.idigath.com/logos/test.png",
           "summary": "%s",
           "textContent": "Test content",
           "sources": [],
@@ -439,7 +439,7 @@ public class ArticleEndpointTest {
         return """
         {
           "title": "%s",
-          "logoUrl": "https://example.com/logos/test.png",
+          "logoUrl": "https://api.idigath.com/logos/test.png",
           "summary": "%s",
           "textContent": "Test content",
           "createdAt": "%s",

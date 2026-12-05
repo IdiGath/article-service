@@ -259,7 +259,7 @@ public class ArticleServiceTest {
         article.title = title;
         article.slug =
                 title.toLowerCase().replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-+|-+$", "");
-        article.logoUrl = "https://example.com/logos/sale.png";
+        article.logoUrl = "https://api.idigath.com/logos/sale.png";
         article.summary = "My test article";
         article.textContent = "My test article";
         article.persist();
@@ -362,10 +362,11 @@ public class ArticleServiceTest {
         var oldSource = new Source();
         oldSource.article = article;
         oldSource.title = "Old source";
-        oldSource.url = "https://example.com/old";
+        oldSource.url = "https://api.idigath.com/old";
         oldSource.citation = "old citation";
         article.sources.add(oldSource);
-        var newSourceDto = new SourceDto("New source", "https://example.com/new", "new citation");
+        var newSourceDto =
+                new SourceDto("New source", "https://api.idigath.com/new", "new citation");
         var articleDto =
                 new ArticleDto(
                         article.title,
@@ -379,7 +380,7 @@ public class ArticleServiceTest {
                                 Set.of(
                                         new SourceDto(
                                                 "Old source",
-                                                "https://example.com/old",
+                                                "https://api.idigath.com/old",
                                                 "old citation"),
                                         newSourceDto)),
                         new HashSet<TagDto>());
@@ -388,9 +389,10 @@ public class ArticleServiceTest {
 
         assertThat(result.sources()).hasSize(2);
         assertThat(result.sources().stream().map(SourceDto::url).toList())
-                .containsExactlyInAnyOrder("https://example.com/old", "https://example.com/new");
-        assertThat(Source.count("url = ?1", "https://example.com/new")).isEqualTo(1);
-        assertThat(Source.count("url = ?1", "https://example.com/old")).isEqualTo(1);
+                .containsExactlyInAnyOrder(
+                        "https://api.idigath.com/old", "https://api.idigath.com/new");
+        assertThat(Source.count("url = ?1", "https://api.idigath.com/new")).isEqualTo(1);
+        assertThat(Source.count("url = ?1", "https://api.idigath.com/old")).isEqualTo(1);
     }
 
     @Test
@@ -400,7 +402,7 @@ public class ArticleServiceTest {
                 new ArticleDto(
                         "Brand new article",
                         null,
-                        "https://example.com/logo.png",
+                        "https://api.idigath.com/logo.png",
                         "Summary",
                         "Text content",
                         null,
@@ -408,7 +410,9 @@ public class ArticleServiceTest {
                         new HashSet<>(
                                 Set.of(
                                         new SourceDto(
-                                                "Source", "https://example.com/src", "citation"))),
+                                                "Source",
+                                                "https://api.idigath.com/src",
+                                                "citation"))),
                         new HashSet<>(Set.of(new TagDto("NewTag"))));
 
         var result = articleService.addNewArticle(dto);
@@ -420,7 +424,7 @@ public class ArticleServiceTest {
         assertThat(result.sources()).hasSize(1);
         assertThat(result.tags()).hasSize(1);
         assertThat(Article.count("lower(title) = lower(?1)", "Brand new article")).isEqualTo(1);
-        assertThat(Source.count("url = ?1", "https://example.com/src")).isEqualTo(1);
+        assertThat(Source.count("url = ?1", "https://api.idigath.com/src")).isEqualTo(1);
         assertThat(Tag.count("lower(name) = lower(?1)", "NewTag")).isEqualTo(1);
     }
 
@@ -434,7 +438,7 @@ public class ArticleServiceTest {
                 new ArticleDto(
                         "Tag reuse article",
                         null,
-                        "https://example.com/logo.png",
+                        "https://api.idigath.com/logo.png",
                         "Summary",
                         "Text content",
                         null,
@@ -468,7 +472,7 @@ public class ArticleServiceTest {
         return new ArticleDto(
                 title,
                 null,
-                "https://example.com/logo.png",
+                "https://api.idigath.com/logo.png",
                 "Summary",
                 "Text content",
                 null,
