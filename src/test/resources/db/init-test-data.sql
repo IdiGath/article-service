@@ -3,7 +3,7 @@
 INSERT INTO public.tags (name) VALUES
 ('Java'), ('Microservices'), ('NixOS'), ('Quarkus'), ('Spring Boot'),
 ('PostgreSQL'), ('Database'), ('DevOps'), ('Cloud'), ('Performance')
-ON CONFLICT (name) DO NOTHING;
+ON CONFLICT (lower(name)) DO NOTHING;
 
 -- Insert articles
 INSERT INTO public.articles (id, title, slug, logo_url, summary, text_content, created_at, updated_at) VALUES

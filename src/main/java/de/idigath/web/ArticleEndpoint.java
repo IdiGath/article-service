@@ -143,6 +143,14 @@ public class ArticleEndpoint {
                                 mediaType = ProblemDetail.MEDIA_TYPE,
                                 schema = @Schema(implementation = ProblemDetail.class))),
         @APIResponse(
+                responseCode = "409",
+                description =
+                        "Unique constraint violated (e.g. title or slug already taken by another article); the body is an RFC 9457 problem detail (application/problem+json) naming the constraint in its 'constraint' extension member",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
+        @APIResponse(
                 responseCode = "504",
                 description =
                         "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
@@ -222,6 +230,14 @@ public class ArticleEndpoint {
                 responseCode = "404",
                 description =
                         "No article with this slug; the body is an RFC 9457 problem detail (application/problem+json)",
+                content =
+                        @Content(
+                                mediaType = ProblemDetail.MEDIA_TYPE,
+                                schema = @Schema(implementation = ProblemDetail.class))),
+        @APIResponse(
+                responseCode = "409",
+                description =
+                        "Unique constraint violated (e.g. the new title is already taken by another article); the body is an RFC 9457 problem detail (application/problem+json) naming the constraint in its 'constraint' extension member",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,

@@ -17,6 +17,11 @@ public enum ProblemType {
     VALIDATION_FAILED("validation-failed", "Validation Failed"),
     /** No resource exists for the given identifier (HTTP 404). */
     NOT_FOUND("not-found", "Resource Not Found"),
+    /**
+     * A unique constraint was violated (HTTP 409); the conflicting constraint is in the {@code
+     * constraint} extension member.
+     */
+    CONFLICT("conflict", "Resource Conflict"),
     /** The database did not answer within the configured statement timeout (HTTP 504). */
     QUERY_TIMEOUT("query-timeout", "Database Query Timeout");
 

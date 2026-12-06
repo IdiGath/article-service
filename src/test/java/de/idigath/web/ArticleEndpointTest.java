@@ -246,6 +246,31 @@ public class ArticleEndpointTest {
     }
 
     @Test
+    void editArticle_titleTakenByAnotherArticle_returns409ProblemDetail() {
+        String titleA = "Endpoint conflict test article A";
+        String titleB = "Endpoint conflict test article B";
+        String slugA = persistTestArticle(titleA);
+        String slugB = persistTestArticle(titleB);
+
+        given().contentType(ContentType.JSON)
+                .body(articleJson(titleB, "Updated summary"))
+                .when()
+                .put("/{slug}", slugA)
+                .then()
+                .statusCode(409)
+                .header("Content-Type", containsString("application/problem+json"))
+                .body("type", equalTo("https://idigath.de/problems/conflict"))
+                .body("title", equalTo("Resource Conflict"))
+                .body("status", equalTo(409))
+                .body("constraint", equalTo("uq_articles_title_ci"));
+
+        when().get("/{slug}", slugA).then().statusCode(200).body("title", equalTo(titleA));
+
+        when().delete("/{slug}", slugA).then().statusCode(204);
+        when().delete("/{slug}", slugB).then().statusCode(204);
+    }
+
+    @Test
     void editArticle_timestampsInRequestBody_returnsServerManagedTimestamps() {
         String title = "Endpoint edit timestamps test article";
         String slug = persistTestArticle(title);
