@@ -45,7 +45,8 @@ public class ArticleEndpoint {
             operationId = "getArticle",
             summary = "Get an article by slug",
             description =
-                    "Exact slug match. The slug is the URL-friendly identifier generated from the title on creation.")
+                    "Exact slug match. The slug is the URL-friendly identifier generated from the"
+                            + " title on creation.")
     @APIResponses({
         @APIResponse(
                 responseCode = "200",
@@ -61,7 +62,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "504",
                 description =
-                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "Database query timeout; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -82,11 +84,11 @@ public class ArticleEndpoint {
             operationId = "searchArticle",
             summary = "Search articles by text and/or tags",
             description =
-                    "Text query is a case-insensitive substring match on the title; "
-                            + "LIKE wildcards % and _ are treated literally. An article matches only if it has "
-                            + "ALL given tags (case-insensitive). Null/blank tags are ignored. "
-                            + "Page is 1-based, page size is 10; null or non-positive page returns the first page. "
-                            + "Returns an empty list when nothing matches.")
+                    "Text query is a case-insensitive substring match on the title; LIKE wildcards"
+                            + " % and _ are treated literally. An article matches only if it has ALL"
+                            + " given tags (case-insensitive). Null/blank tags are ignored. Page is"
+                            + " 1-based, page size is 10; null or non-positive page returns the first"
+                            + " page. Returns an empty list when nothing matches.")
     @APIResponses({
         @APIResponse(
                 responseCode = "200",
@@ -95,7 +97,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "504",
                 description =
-                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "Database query timeout; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -104,17 +107,20 @@ public class ArticleEndpoint {
     public RestResponse<ArticleOverview> searchArticle(
             @Parameter(
                             description =
-                                    "1-based page number; null or non-positive returns the first page")
+                                    "1-based page number; null or non-positive returns the first"
+                                            + " page")
                     @QueryParam("page")
                     Integer page,
             @Parameter(
                             description =
-                                    "Case-insensitive substring to match in the title; LIKE wildcards are literal")
+                                    "Case-insensitive substring to match in the title; LIKE"
+                                            + " wildcards are literal")
                     @QueryParam("text")
                     String text,
             @Parameter(
                             description =
-                                    "Tags the article must have all of (AND logic); null/blank entries ignored")
+                                    "Tags the article must have all of (AND logic); null/blank"
+                                            + " entries ignored")
                     @QueryParam("tag")
                     List<String> tags) {
         var result = articleService.searchArticleOverview(page, text, tags);
@@ -123,12 +129,14 @@ public class ArticleEndpoint {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
     @Operation(
             operationId = "addNewArticle",
             summary = "Create an article",
             description =
-                    "Persists a new article. Responds 201 with the created article in the body "
-                            + "and a Location header pointing to it. Tags are matched case-insensitively by name and reused across articles.")
+                    "Persists a new article. Responds 201 with the created article in the body and"
+                            + " a Location header pointing to it. Tags are matched case-insensitively"
+                            + " by name and reused across articles.")
     @APIResponses({
         @APIResponse(
                 responseCode = "201",
@@ -137,7 +145,9 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "400",
                 description =
-                        "Malformed request body or failed validation; the body is an RFC 9457 problem detail (application/problem+json) listing the invalid fields in its 'errors' extension member",
+                        "Malformed request body or failed validation; the body is an RFC 9457"
+                                + " problem detail (application/problem+json) listing the invalid"
+                                + " fields in its 'errors' extension member",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -145,7 +155,10 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "409",
                 description =
-                        "Unique constraint violated (e.g. title or slug already taken by another article); the body is an RFC 9457 problem detail (application/problem+json) naming the constraint in its 'constraint' extension member",
+                        "Unique constraint violated (e.g. title or slug already taken by another"
+                                + " article); the body is an RFC 9457 problem detail"
+                                + " (application/problem+json) naming the constraint in its"
+                                + " 'constraint' extension member",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -153,7 +166,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "504",
                 description =
-                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "Database query timeout; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -180,7 +194,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "404",
                 description =
-                        "No article with the given slug; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "No article with the given slug; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -188,7 +203,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "504",
                 description =
-                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "Database query timeout; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -208,11 +224,14 @@ public class ArticleEndpoint {
     @PUT
     @Path("/{slug}")
     @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
     @Operation(
             operationId = "editArticle",
             summary = "Update an article",
             description =
-                    "Updates an article with an exact slug match. The slug never changes (a renamed title keeps the URL stable). Responds with 200 and last-Modified header.")
+                    "Updates an article with an exact slug match. The slug never changes (a renamed"
+                            + " title keeps the URL stable). Responds with 200 and last-Modified"
+                            + " header.")
     @APIResponses({
         @APIResponse(
                 responseCode = "200",
@@ -221,7 +240,9 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "400",
                 description =
-                        "Request body failed validation; the body is an RFC 9457 problem detail (application/problem+json) listing the invalid fields in its 'errors' extension member",
+                        "Request body failed validation; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json) listing the invalid fields in its"
+                                + " 'errors' extension member",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -229,7 +250,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "404",
                 description =
-                        "No article with this slug; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "No article with this slug; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -237,7 +259,10 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "409",
                 description =
-                        "Unique constraint violated (e.g. the new title is already taken by another article); the body is an RFC 9457 problem detail (application/problem+json) naming the constraint in its 'constraint' extension member",
+                        "Unique constraint violated (e.g. the new title is already taken by another"
+                                + " article); the body is an RFC 9457 problem detail"
+                                + " (application/problem+json) naming the constraint in its"
+                                + " 'constraint' extension member",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
@@ -245,7 +270,8 @@ public class ArticleEndpoint {
         @APIResponse(
                 responseCode = "504",
                 description =
-                        "Database query timeout; the body is an RFC 9457 problem detail (application/problem+json)",
+                        "Database query timeout; the body is an RFC 9457 problem detail"
+                                + " (application/problem+json)",
                 content =
                         @Content(
                                 mediaType = ProblemDetail.MEDIA_TYPE,
