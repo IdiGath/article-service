@@ -9,21 +9,28 @@ import de.idigath.entity.Tag;
 import de.idigath.model.ArticleDto;
 import de.idigath.model.SourceDto;
 import de.idigath.model.TagDto;
-import io.quarkus.narayana.jta.QuarkusTransaction;
+import de.idigath.testsupport.ArticleFixtures;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Integration tests for {@link ArticleService}. Each test runs in a rolled-back transaction and
+ * creates the articles and tags it needs.
+ */
 @QuarkusTest
 public class ArticleServiceTest {
+
+    private static final String TAG_JAVA = "Java";
+    private static final String TAG_PERFORMANCE = "Performance";
+    private static final String TAG_NIXOS = "NixOs";
 
     @Inject ArticleService articleService;
 
@@ -31,7 +38,7 @@ public class ArticleServiceTest {
     @TestTransaction
     void findArticleBySlug_existingSlug_returnsArticle() {
         String title = "Weekend test article: 100%";
-        persistTestArticle(title);
+        persistTestArticle(title, Set.of("TestTag"));
 
         var result = articleService.findArticleBySlug("weekend-test-article-100");
 
@@ -46,119 +53,157 @@ public class ArticleServiceTest {
     }
 
     @Test
-    void searchArticleOverview_nullParameters_returnsFirstPage() {
-        var all = seedArticleCount();
-        var result = articleService.searchArticleOverview(null, null, null);
+    @TestTransaction
+    void searchArticleOverview_nullPageAndTags_returnsFirstPage() {
+        String prefix = "Paging null " + UUID.randomUUID();
+        persistThreeArticles(prefix);
 
-        assertThat(result.totalArticles()).isEqualTo(all);
-        assertThat(result.articleList()).hasSize((int) all);
+        var result = articleService.searchArticleOverview(null, prefix, null);
+
+        assertThat(result.totalArticles()).isEqualTo(3);
+        assertThat(result.articleList()).hasSize(3);
         assertThat(result.currentPage()).isEqualTo(1);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_negativePage_returnsFirstPage() {
-        var all = seedArticleCount();
-        var result = articleService.searchArticleOverview(-1, null, null);
+        String prefix = "Paging negative " + UUID.randomUUID();
+        persistThreeArticles(prefix);
 
-        assertThat(result.totalArticles()).isEqualTo(all);
-        assertThat(result.articleList()).hasSize((int) all);
+        var result = articleService.searchArticleOverview(-1, prefix, null);
+
+        assertThat(result.totalArticles()).isEqualTo(3);
+        assertThat(result.articleList()).hasSize(3);
         assertThat(result.currentPage()).isEqualTo(1);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_pageOne_returnsFirstPage() {
-        var all = seedArticleCount();
-        var result = articleService.searchArticleOverview(1, null, null);
+        String prefix = "Paging one " + UUID.randomUUID();
+        persistThreeArticles(prefix);
 
-        assertThat(result.totalArticles()).isEqualTo(all);
-        assertThat(result.articleList()).hasSize((int) all);
+        var result = articleService.searchArticleOverview(1, prefix, null);
+
+        assertThat(result.totalArticles()).isEqualTo(3);
+        assertThat(result.articleList()).hasSize(3);
         assertThat(result.currentPage()).isEqualTo(1);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_pageTwo_returnsEmptyList() {
-        var all = seedArticleCount();
-        var result = articleService.searchArticleOverview(2, null, null);
+        String prefix = "Paging two " + UUID.randomUUID();
+        persistThreeArticles(prefix);
 
-        assertThat(result.totalArticles()).isEqualTo(all);
+        var result = articleService.searchArticleOverview(2, prefix, null);
+
+        assertThat(result.totalArticles()).isEqualTo(3);
         assertThat(result.articleList()).isEmpty();
         assertThat(result.currentPage()).isEqualTo(2);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_pageOneJava_returnsAllJavaTaggedArticles() {
-        var javaTagged = seedArticleCountWithAllTags("Java");
-        var result = articleService.searchArticleOverview(1, null, List.of("Java"));
+        persistTestArticle("Java article one", Set.of(TAG_JAVA));
+        persistTestArticle("Java article two", Set.of(TAG_JAVA));
+        persistTestArticle("NixOS article", Set.of(TAG_NIXOS));
 
-        assertThat(result.totalArticles()).isEqualTo(javaTagged);
-        assertThat(result.articleList()).hasSize((int) javaTagged);
+        var result = articleService.searchArticleOverview(1, null, List.of(TAG_JAVA));
+
+        assertThat(result.totalArticles()).isEqualTo(2);
+        assertThat(result.articleList()).hasSize(2);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_pageOneJavaWrongCase_returnsAllJavaTaggedArticles() {
-        var javaTagged = seedArticleCountWithAllTags("jAVa");
+        persistTestArticle("Java article one", Set.of(TAG_JAVA));
+        persistTestArticle("Java article two", Set.of(TAG_JAVA));
+        persistTestArticle("NixOS article", Set.of(TAG_NIXOS));
+
         var result = articleService.searchArticleOverview(1, null, List.of("jAVa"));
 
-        assertThat(result.totalArticles()).isEqualTo(javaTagged);
-        assertThat(result.articleList()).hasSize((int) javaTagged);
+        assertThat(result.totalArticles()).isEqualTo(2);
+        assertThat(result.articleList()).hasSize(2);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_twoTagsJavaAndPerformance_returnsMatchingArticles() {
-        var bothTagged = seedArticleCountWithAllTags("Java", "Performance");
-        var result = articleService.searchArticleOverview(1, null, List.of("Java", "Performance"));
+        persistTestArticle("Java article", Set.of(TAG_JAVA));
+        persistTestArticle("Java and performance article", Set.of(TAG_JAVA, TAG_PERFORMANCE));
+        persistTestArticle("Performance article", Set.of(TAG_PERFORMANCE));
 
-        assertThat(result.totalArticles()).isEqualTo(bothTagged);
-        assertThat(result.articleList()).hasSize((int) bothTagged);
+        var result =
+                articleService.searchArticleOverview(1, null, List.of(TAG_JAVA, TAG_PERFORMANCE));
+
+        assertThat(result.totalArticles()).isEqualTo(1);
+        assertThat(result.articleList()).hasSize(1);
+        assertThat(result.articleList().get(0).title()).isEqualTo("Java and performance article");
     }
 
     @Test
-    void searchArticleOverview_twoTagsJavaAndNixOS_returnsMatchingArticles() {
-        var bothTagged = seedArticleCountWithAllTags("Java", "NixOS");
-        var result = articleService.searchArticleOverview(1, null, List.of("Java", "NixOS"));
-
-        assertThat(result.totalArticles()).isEqualTo(bothTagged);
-        assertThat(result.articleList()).hasSize((int) bothTagged);
-    }
-
-    @Test
+    @TestTransaction
     void searchArticleOverview_twoTagsWrongCase_returnsMatchingArticles() {
-        var bothTagged = seedArticleCountWithAllTags("jAvA", "pErFoRmAnCe");
+        persistTestArticle("Java article", Set.of(TAG_JAVA));
+        persistTestArticle("Java and performance article", Set.of("jAvA", "pErFoRmAnCe"));
+        persistTestArticle("Performance article", Set.of(TAG_PERFORMANCE));
+
         var result = articleService.searchArticleOverview(1, null, List.of("jAvA", "pErFoRmAnCe"));
 
-        assertThat(result.totalArticles()).isEqualTo(bothTagged);
-        assertThat(result.articleList()).hasSize((int) bothTagged);
+        assertThat(result.totalArticles()).isEqualTo(1);
+        assertThat(result.articleList()).hasSize(1);
+        assertThat(result.articleList().get(0).title()).isEqualTo("Java and performance article");
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_duplicateTags_treatedAsSingleTag() {
-        var javaTagged = seedArticleCountWithAllTags("Java", "Java");
-        var result = articleService.searchArticleOverview(1, null, List.of("Java", "Java"));
+        persistTestArticle("Duplicate tag Java one", Set.of(TAG_JAVA));
+        persistTestArticle("Duplicate tag Java two", Set.of(TAG_JAVA));
+        persistTestArticle("Duplicate tag NixOS", Set.of(TAG_NIXOS));
 
-        assertThat(result.totalArticles()).isEqualTo(javaTagged);
-        assertThat(result.articleList()).hasSize((int) javaTagged);
+        var result = articleService.searchArticleOverview(1, null, List.of(TAG_JAVA, TAG_JAVA));
+
+        assertThat(result.totalArticles()).isEqualTo(2);
+        assertThat(result.articleList()).hasSize(2);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_emptyTagList_returnsAllArticles() {
-        var all = seedArticleCount();
-        var result = articleService.searchArticleOverview(1, null, List.of());
+        String prefix = "Empty tags " + UUID.randomUUID();
+        persistTestArticle(prefix + " a", Set.of());
+        persistTestArticle(prefix + " b", Set.of());
 
-        assertThat(result.totalArticles()).isEqualTo(all);
-        assertThat(result.articleList()).hasSize((int) all);
+        var result = articleService.searchArticleOverview(1, prefix, List.of());
+
+        assertThat(result.totalArticles()).isEqualTo(2);
+        assertThat(result.articleList()).hasSize(2);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_tagWithBlankStrings_ignoredReturnsAllArticles() {
-        var all = seedArticleCount();
-        var result = articleService.searchArticleOverview(1, null, List.of("", "  "));
+        String prefix = "Blank tags " + UUID.randomUUID();
+        persistTestArticle(prefix + " a", Set.of());
+        persistTestArticle(prefix + " b", Set.of());
 
-        assertThat(result.totalArticles()).isEqualTo(all);
-        assertThat(result.articleList()).hasSize((int) all);
+        var result = articleService.searchArticleOverview(1, prefix, List.of("", "  "));
+
+        assertThat(result.totalArticles()).isEqualTo(2);
+        assertThat(result.articleList()).hasSize(2);
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_nonexistentTag_returnsEmptyList() {
+        String existingTag = "ExistingTag-" + UUID.randomUUID();
+        persistTestArticle("Existing tag fixture " + existingTag, Set.of(existingTag));
+
         var result = articleService.searchArticleOverview(1, null, List.of("NonexistentTag"));
 
         assertThat(result.totalArticles()).isZero();
@@ -166,36 +211,57 @@ public class ArticleServiceTest {
     }
 
     @Test
+    @TestTransaction
     void searchArticleOverview_textAndTwoTags_returnsMatchingArticles() {
-        var expected = seedArticleCount("Java 21", List.of("Java", "Performance"));
-        var result =
-                articleService.searchArticleOverview(1, "Java 21", List.of("Java", "Performance"));
+        persistTestArticle("Java 21 performance", Set.of(TAG_JAVA, TAG_PERFORMANCE));
+        persistTestArticle("Java 21 basics", Set.of(TAG_JAVA));
 
-        assertThat(result.totalArticles()).isEqualTo(expected);
-        assertThat(result.articleList()).hasSize((int) expected);
+        var result =
+                articleService.searchArticleOverview(
+                        1, "Java 21", List.of(TAG_JAVA, TAG_PERFORMANCE));
+
+        assertThat(result.totalArticles()).isEqualTo(1);
+        assertThat(result.articleList()).hasSize(1);
+        assertThat(result.articleList().get(0).title()).isEqualTo("Java 21 performance");
     }
 
     @Test
-    void searchArticleOverview_textWithPercentSign_returnsNoArticles() {
+    @TestTransaction
+    void searchArticleOverview_barePercentSign_returnsOnlyLiteralMatch() {
+        String marker = UUID.randomUUID().toString();
+        String title = "Percent fixture " + marker + "%";
+        persistTestArticle(title, Set.of());
+        persistTestArticle("Percent control " + marker, Set.of());
+
         var result = articleService.searchArticleOverview(1, "%", null);
 
-        assertThat(result.totalArticles()).isZero();
-        assertThat(result.articleList()).isEmpty();
+        assertThat(result.totalArticles()).isEqualTo(1);
+        assertThat(result.articleList()).hasSize(1);
+        assertThat(result.articleList().get(0).title()).isEqualTo(title);
     }
 
     @Test
-    void searchArticleOverview_textWithUnderscore_returnsNoArticles() {
+    @TestTransaction
+    void searchArticleOverview_bareUnderscore_returnsOnlyLiteralMatch() {
+        String marker = UUID.randomUUID().toString();
+        String title = "Underscore fixture " + marker + "_x";
+        persistTestArticle(title, Set.of());
+        persistTestArticle("Underscore control " + marker + "x", Set.of());
+
         var result = articleService.searchArticleOverview(1, "_", null);
 
-        assertThat(result.totalArticles()).isZero();
-        assertThat(result.articleList()).isEmpty();
+        assertThat(result.totalArticles()).isEqualTo(1);
+        assertThat(result.articleList()).hasSize(1);
+        assertThat(result.articleList().get(0).title()).isEqualTo(title);
     }
 
     @Test
     @TestTransaction
     void searchArticleOverview_textWithPercentSign_returnsOnlyLiteralMatches() {
-        String title = "Weekend test article: 100%";
-        persistTestArticle(title);
+        String marker = UUID.randomUUID().toString();
+        String title = "Percent match " + marker + " 100%";
+        persistTestArticle(title, Set.of());
+        persistTestArticle("Percent control " + marker + " 100x", Set.of());
 
         var result = articleService.searchArticleOverview(1, "100%", null);
 
@@ -204,95 +270,42 @@ public class ArticleServiceTest {
         assertThat(result.articleList().get(0).title()).isEqualTo(title);
     }
 
-    /**
-     * Counts seed articles, mirroring {@link Article#findByTitleAndTags}: literal case-insensitive
-     * title substring (LIKE wildcards escaped), and the article must have ALL given tags
-     * (case-insensitive, blanks ignored, duplicates deduped).
-     */
-    private long seedArticleCount(String text, List<String> tags) {
-        String escaped =
-                (text == null ? "" : text).replace("!", "!!").replace("%", "!%").replace("_", "!_");
-        List<String> distinctTags =
-                tags == null
-                        ? List.of()
-                        : tags.stream()
-                                .filter(t -> t != null && !t.isBlank())
-                                .map(String::toLowerCase)
-                                .distinct()
-                                .toList();
-        return QuarkusTransaction.requiringNew()
-                .call(() -> {
-                    StringBuilder sql =
-                            new StringBuilder(
-                                    "SELECT count(*) FROM articles a WHERE lower(a.title) LIKE lower(?) ESCAPE '!'");
-                    List<Object> params = new ArrayList<>();
-                    params.add("%" + escaped + "%");
-                    if (!distinctTags.isEmpty()) {
-                        String placeholders =
-                                String.join(",", Collections.nCopies(distinctTags.size(), "?"));
-                        sql.append(
-                                        " AND a.id IN (SELECT at.article_id FROM article_tags at JOIN tags t ON t.id = at.tag_id WHERE lower(t.name) IN (")
-                                .append(placeholders)
-                                .append(") GROUP BY at.article_id HAVING count(DISTINCT t.id) = ")
-                                .append(distinctTags.size())
-                                .append(")");
-                        params.addAll(distinctTags);
-                    }
-                    var query = Article.getEntityManager().createNativeQuery(sql.toString());
-                    for (int i = 0; i < params.size(); i++) {
-                        query.setParameter(i + 1, params.get(i));
-                    }
-                    return ((Number) query.getSingleResult()).longValue();
-                });
+    private Article persistTestArticle(String title, Set<String> tagNames) {
+        return ArticleFixtures.persistInCurrentTransaction(title, tagNames);
     }
 
-    private long seedArticleCount() {
-        return seedArticleCount(null, null);
-    }
-
-    private long seedArticleCountWithAllTags(String... tagNames) {
-        return seedArticleCount(null, List.of(tagNames));
-    }
-
-    private Article persistTestArticle(String title) {
-        Article article = new Article();
-        article.title = title;
-        article.slug =
-                title.toLowerCase().replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-+|-+$", "");
-        article.logoUrl = "https://api.idigath.com/logos/sale.png";
-        article.summary = "My test article";
-        article.textContent = "My test article";
-        article.persist();
-        return article;
-    }
-
-    @Test
-    void deleteArticleBySlug_nonExistentSlug_nothingChanged() {
-        var firstSelect = articleService.searchArticleOverview(null, null, null);
-        articleService.deleteArticleBySlug("dsdfjsdfsdfj");
-        var secondSelect = articleService.searchArticleOverview(null, null, null);
-
-        assertThat(secondSelect.totalArticles()).isEqualTo(firstSelect.totalArticles());
+    private void persistThreeArticles(String prefix) {
+        persistTestArticle(prefix + " a", Set.of());
+        persistTestArticle(prefix + " b", Set.of());
+        persistTestArticle(prefix + " c", Set.of());
     }
 
     @Test
     @TestTransaction
-    void deleteArticleBySlug_existingSlug_minusOneArticle() {
-        persistTestArticle("Weekend test article: 100%");
-        var firstSelect = articleService.searchArticleOverview(null, null, null);
-        var expected = firstSelect.totalArticles() - 1;
-        articleService.deleteArticleBySlug("weekend-test-article-100");
-        var secondSelect = articleService.searchArticleOverview(null, null, null);
+    void deleteArticleBySlug_nonExistentSlug_keepsArticle() {
+        var article = persistTestArticle("Delete non-existent slug fixture", Set.of());
 
-        assertThat(secondSelect.totalArticles()).isEqualTo(expected);
+        articleService.deleteArticleBySlug("no-such-slug");
+
+        assertThat(Article.count("slug = ?1", article.slug)).isEqualTo(1);
     }
 
     @Test
     @TestTransaction
-    void editArticle_existingTitle_updateArticle() {
+    void deleteArticleBySlug_existingSlug_removesArticle() {
+        var article = persistTestArticle("Delete existing slug fixture", Set.of());
+
+        articleService.deleteArticleBySlug(article.slug);
+
+        assertThat(Article.count("slug = ?1", article.slug)).isZero();
+    }
+
+    @Test
+    @TestTransaction
+    void editArticle_existingTitle_updatesArticle() {
         var title = "Weekend test article: 100%";
         var newSummary = "Another Summary";
-        var article = persistTestArticle(title);
+        var article = persistTestArticle(title, Set.of());
         var articleDto =
                 new ArticleDto(
                         article.title,
@@ -305,12 +318,13 @@ public class ArticleServiceTest {
                         new HashSet<SourceDto>(),
                         new HashSet<TagDto>());
         var result = articleService.editArticle(articleDto, article.slug);
-        assertThat(newSummary).isEqualTo(result.summary());
+
+        assertThat(result.summary()).isEqualTo(newSummary);
     }
 
     @Test
     @TestTransaction
-    void editArticle_notExistingSlug_notFoundException() {
+    void editArticle_nonExistentSlug_throwsNotFoundException() {
         var title = "Weekend test article: 100%";
         var articleDto =
                 new ArticleDto(
@@ -332,7 +346,7 @@ public class ArticleServiceTest {
     @TestTransaction
     void editArticle_duplicateTagNamesDifferentCase_persistsSingleTag() {
         var title = "Tag dedupe test article";
-        var article = persistTestArticle(title);
+        var article = persistTestArticle(title, Set.of());
         Set<TagDto> tags =
                 new HashSet<>(List.of(new TagDto("Neu"), new TagDto("neu"), new TagDto("NEU")));
         var articleDto =
@@ -358,7 +372,7 @@ public class ArticleServiceTest {
     @TestTransaction
     void editArticle_newSourceUrl_addsAndPersistsNewSource() {
         var title = "Source add test article";
-        var article = persistTestArticle(title);
+        var article = persistTestArticle(title, Set.of());
         var oldSource = new Source();
         oldSource.article = article;
         oldSource.title = "Old source";

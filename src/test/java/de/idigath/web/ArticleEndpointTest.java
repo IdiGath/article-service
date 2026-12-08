@@ -1,7 +1,11 @@
 package de.idigath.web;
 
+import static de.idigath.testsupport.ArticleFixtures.TEST_CONTENT;
+import static de.idigath.testsupport.ArticleFixtures.TEST_LOGO_URL;
+import static de.idigath.testsupport.ArticleFixtures.TEST_SUMMARY;
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.when;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -9,28 +13,46 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 import de.idigath.entity.Article;
+import de.idigath.entity.Tag;
+import de.idigath.testsupport.ArticleFixtures;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * Integration tests for the {@link ArticleEndpoint} class. Verifies HTTP status codes and response
  * content for article search scenarios.
  *
- * <p>The correctness of data mapping and database content is verified in the Mapper and Entity test
- * classes. All test classes use a dedicated test container to ensure isolated test data for each
- * test execution.
+ * <p>The test container is shared across the test run; each test creates and removes the articles
+ * and tags it needs.
  */
 @QuarkusTest
 @TestHTTPEndpoint(ArticleEndpoint.class)
 public class ArticleEndpointTest {
 
+    private final List<String> createdSlugs = new ArrayList<>();
+    private final List<String> createdTags = new ArrayList<>();
+
+    @AfterEach
+    void cleanupCreatedData() {
+        deleteArticles(createdSlugs.toArray(String[]::new));
+        deleteTags(createdTags.toArray(String[]::new));
+        createdSlugs.clear();
+        createdTags.clear();
+    }
+
     @Test
     void getArticle_existingSlug_returns200() {
-        when().get("/{slug}", "nixos-for-java-developers").then().statusCode(200);
+        String title = "Get article " + UUID.randomUUID();
+        String slug = persistTestArticle(title);
+
+        when().get("/{slug}", slug).then().statusCode(200).body("slug", equalTo(slug));
     }
 
     @Test
@@ -47,7 +69,7 @@ public class ArticleEndpointTest {
 
     @Test
     void deleteArticle_existingSlug_returns204AndRemovesArticle() {
-        String title = "Endpoint delete test article";
+        String title = uniqueTitle("Endpoint delete test article");
         String slug = persistTestArticle(title);
 
         when().delete("/{slug}", slug).then().statusCode(204);
@@ -67,75 +89,103 @@ public class ArticleEndpointTest {
 
     @Test
     void searchArticle_noParameters_returnsAllArticles() {
-        int all = (int) seedArticleCount();
+        // Delta assertion: independent of any articles committed by earlier tests.
+        int before = given().get("/search").then().statusCode(200).extract().path("totalArticles");
+        persistTestArticle(uniqueTitle("No parameters article A"));
+        persistTestArticle(uniqueTitle("No parameters article B"));
 
         when().get("/search")
                 .then()
                 .statusCode(200)
-                .body("totalArticles", equalTo(all))
-                .body("articleList.size()", equalTo(all))
+                .body("totalArticles", equalTo(before + 2))
                 .body("currentPage", equalTo(1));
     }
 
     @Test
     void searchArticle_withPageParameter_returnsFirstPage() {
-        int all = (int) seedArticleCount();
+        String tag = "page-tag-" + UUID.randomUUID();
+        persistTestArticle("Page article A " + tag, tag);
+        persistTestArticle("Page article B " + tag, tag);
+        persistTestArticle("Page article C " + tag, tag);
 
-        when().get("/search?page=1")
+        when().get("/search?page=1&tag=" + tag)
                 .then()
                 .statusCode(200)
-                .body("totalArticles", equalTo(all))
-                .body("articleList.size()", equalTo(all))
+                .body("totalArticles", equalTo(3))
+                .body("articleList.size()", equalTo(3))
                 .body("currentPage", equalTo(1));
     }
 
     @Test
     void searchArticle_pageTwo_returnsEmptyListButTotalAll() {
-        int all = (int) seedArticleCount();
+        String tag = "page-two-tag-" + UUID.randomUUID();
+        persistTestArticle("Page two article A " + tag, tag);
+        persistTestArticle("Page two article B " + tag, tag);
+        persistTestArticle("Page two article C " + tag, tag);
 
-        when().get("/search?page=2")
+        when().get("/search?page=2&tag=" + tag)
                 .then()
                 .statusCode(200)
-                .body("totalArticles", equalTo(all))
+                .body("totalArticles", equalTo(3))
                 .body("articleList.size()", equalTo(0))
                 .body("currentPage", equalTo(2));
     }
 
     @Test
-    void searchArticle_singleTagJava_returnsAllJavaTaggedArticles() {
-        int javaTagged = (int) seedArticleCountWithAllTags("Java");
+    void searchArticle_singleTag_returnsOnlyTaggedArticles() {
+        String tag = "single-tag-" + UUID.randomUUID();
+        String slugA = persistTestArticle("Single tag article A " + tag, tag);
+        String slugB = persistTestArticle("Single tag article B " + tag, tag);
+        persistTestArticle("Single tag article C " + tag, "other-" + tag);
 
-        when().get("/search?tag=Java")
+        when().get("/search?tag=" + tag)
                 .then()
                 .statusCode(200)
-                .body("totalArticles", equalTo(javaTagged))
-                .body("articleList.size()", equalTo(javaTagged));
+                .body("totalArticles", equalTo(2))
+                .body("articleList.size()", equalTo(2))
+                .body("articleList.slug", containsInAnyOrder(slugA, slugB));
     }
 
     @Test
-    void searchArticle_twoTagsJavaAndPerformance_returnsMatchingArticle() {
-        int bothTagged = (int) seedArticleCountWithAllTags("Java", "Performance");
+    void searchArticle_twoTags_returnsOnlyArticleWithBothTags() {
+        String tagA = "two-tag-a-" + UUID.randomUUID();
+        String tagB = "two-tag-b-" + UUID.randomUUID();
+        String slugBoth = persistTestArticle("Two tags article both " + tagA, tagA, tagB);
+        persistTestArticle("Two tags article A " + tagA, tagA);
+        persistTestArticle("Two tags article B " + tagB, tagB);
 
-        when().get("/search?page=1&tag=Java&tag=Performance")
+        when().get("/search?page=1&tag=" + tagA + "&tag=" + tagB)
                 .then()
                 .statusCode(200)
-                .body("totalArticles", equalTo(bothTagged))
-                .body("articleList.size()", equalTo(bothTagged))
-                .body("articleList[0].title", equalTo("Java 21: New Features"));
+                .body("totalArticles", equalTo(1))
+                .body("articleList.size()", equalTo(1))
+                .body("articleList[0].slug", equalTo(slugBoth));
     }
 
     @Test
-    void searchArticle_textWithEncodedPercentSign_returnsNoArticles() {
-        when().get("/search?text=%25")
+    void searchArticle_textWithEncodedPercentSign_returnsOnlyLiteralMatch() {
+        String marker = UUID.randomUUID().toString();
+        String title = "Encoded percent " + marker + "%";
+        String controlTitle = "Encoded percent control " + marker + "x";
+        String slug = persistTestArticle(title);
+        persistTestArticle(controlTitle);
+
+        given().queryParam("text", marker + "%")
+                .when()
+                .get("/search")
                 .then()
                 .statusCode(200)
-                .body("totalArticles", equalTo(0))
-                .body("articleList.size()", equalTo(0));
+                .body("totalArticles", equalTo(1))
+                .body("articleList.size()", equalTo(1))
+                .body("articleList[0].slug", equalTo(slug));
     }
 
     @Test
     void addNewArticle_validBody_returns201WithLocationHeader() {
-        String title = "Endpoint post test article";
+        String title = uniqueTitle("Endpoint post test article");
+        String slug = slugOf(title);
+        // Register before the call so cleanup also covers a failure after creation.
+        createdSlugs.add(slug);
 
         given().contentType(ContentType.JSON)
                 .body(articleJson(title, "Post summary"))
@@ -143,11 +193,9 @@ public class ArticleEndpointTest {
                 .post()
                 .then()
                 .statusCode(201)
-                .header("Location", containsString(slugOf(title)))
+                .header("Location", containsString(slug))
                 .body("title", equalTo(title))
-                .body("slug", equalTo(slugOf(title)));
-
-        when().delete("/{slug}", slugOf(title)).then().statusCode(204);
+                .body("slug", equalTo(slug));
     }
 
     @Test
@@ -209,7 +257,7 @@ public class ArticleEndpointTest {
 
     @Test
     void editArticle_existingSlug_returns200AndUpdatesArticle() {
-        String title = "Endpoint edit test article";
+        String title = uniqueTitle("Endpoint edit test article");
         String slug = persistTestArticle(title);
 
         given().contentType(ContentType.JSON)
@@ -226,8 +274,6 @@ public class ArticleEndpointTest {
                 .then()
                 .statusCode(200)
                 .body("summary", equalTo("Updated summary"));
-
-        when().delete("/{slug}", slug).then().statusCode(204);
     }
 
     @Test
@@ -247,10 +293,10 @@ public class ArticleEndpointTest {
 
     @Test
     void editArticle_titleTakenByAnotherArticle_returns409ProblemDetail() {
-        String titleA = "Endpoint conflict test article A";
-        String titleB = "Endpoint conflict test article B";
+        String titleA = uniqueTitle("Endpoint conflict test article A");
+        String titleB = uniqueTitle("Endpoint conflict test article B");
         String slugA = persistTestArticle(titleA);
-        String slugB = persistTestArticle(titleB);
+        persistTestArticle(titleB);
 
         given().contentType(ContentType.JSON)
                 .body(articleJson(titleB, "Updated summary"))
@@ -265,14 +311,11 @@ public class ArticleEndpointTest {
                 .body("constraint", equalTo("uq_articles_title_ci"));
 
         when().get("/{slug}", slugA).then().statusCode(200).body("title", equalTo(titleA));
-
-        when().delete("/{slug}", slugA).then().statusCode(204);
-        when().delete("/{slug}", slugB).then().statusCode(204);
     }
 
     @Test
     void editArticle_timestampsInRequestBody_returnsServerManagedTimestamps() {
-        String title = "Endpoint edit timestamps test article";
+        String title = uniqueTitle("Endpoint edit timestamps test article");
         String slug = persistTestArticle(title);
 
         String createdAtBefore =
@@ -293,13 +336,11 @@ public class ArticleEndpointTest {
                 .then()
                 .statusCode(200)
                 .body("createdAt", equalTo(createdAtBefore));
-
-        when().delete("/{slug}", slug).then().statusCode(204);
     }
 
     @Test
     void editArticle_missingTitle_returns400AndLeavesArticleUnchanged() {
-        String title = "Endpoint validation title test article";
+        String title = uniqueTitle("Endpoint validation title test article");
         String slug = persistTestArticle(title);
 
         String bodyWithoutTitle =
@@ -324,14 +365,12 @@ public class ArticleEndpointTest {
                 .then()
                 .statusCode(200)
                 .body("title", equalTo(title))
-                .body("summary", equalTo("Test summary"));
-
-        when().delete("/{slug}", slug).then().statusCode(204);
+                .body("summary", equalTo(TEST_SUMMARY));
     }
 
     @Test
     void editArticle_tooLongSummary_returns400AndLeavesArticleUnchanged() {
-        String title = "Endpoint validation summary test article";
+        String title = uniqueTitle("Endpoint validation summary test article");
         String slug = persistTestArticle(title);
 
         given().contentType(ContentType.JSON)
@@ -342,14 +381,12 @@ public class ArticleEndpointTest {
                 .statusCode(400)
                 .body("errors", hasItem(containsString("summary")));
 
-        when().get("/{slug}", slug).then().statusCode(200).body("summary", equalTo("Test summary"));
-
-        when().delete("/{slug}", slug).then().statusCode(204);
+        when().get("/{slug}", slug).then().statusCode(200).body("summary", equalTo(TEST_SUMMARY));
     }
 
     @Test
     void editArticle_nullSources_returns400() {
-        String title = "Endpoint validation sources test article";
+        String title = uniqueTitle("Endpoint validation sources test article");
         String slug = persistTestArticle(title);
 
         String bodyWithoutSources =
@@ -370,8 +407,6 @@ public class ArticleEndpointTest {
                 .then()
                 .statusCode(400)
                 .body("errors", hasItem(containsString("sources")));
-
-        when().delete("/{slug}", slug).then().statusCode(204);
     }
 
     @Test
@@ -380,99 +415,79 @@ public class ArticleEndpointTest {
         // quarkus.datasource.jdbc.additional-jdbc-properties in
         // src/test/resources/application.properties,
         // so the request blocked on the lock times out as QueryTimeoutException -> 504.
+        String title = "Locked article " + UUID.randomUUID();
+        String slug = persistTestArticle(title);
+
         QuarkusTransaction.requiringNew()
                 .run(() -> {
                     Article.getEntityManager()
                             .createNativeQuery("LOCK TABLE articles IN ACCESS EXCLUSIVE MODE")
                             .executeUpdate();
 
-                    when().get("/{slug}", "nixos-for-java-developers").then().statusCode(504);
+                    when().get("/{slug}", slug).then().statusCode(504);
                 });
     }
 
-    private long seedArticleCount() {
-        return QuarkusTransaction.requiringNew()
-                .call(() ->
-                        ((Number)
-                                        Article.getEntityManager()
-                                                .createNativeQuery("SELECT count(*) FROM articles")
-                                                .getSingleResult())
-                                .longValue());
-    }
-
-    /**
-     * Mirrors {@link Article#findByTitleAndTags} tag semantics: an article matches when it has ALL
-     * given tags (case-insensitive).
-     */
-    private long seedArticleCountWithAllTags(String... tagNames) {
-        String placeholders = String.join(",", Collections.nCopies(tagNames.length, "?"));
-        return QuarkusTransaction.requiringNew()
-                .call(() -> {
-                    var query =
-                            Article.getEntityManager()
-                                    .createNativeQuery(
-                                            "SELECT count(*) FROM (SELECT a.id FROM articles a"
-                                                    + " JOIN article_tags at ON at.article_id = a.id"
-                                                    + " JOIN tags t ON t.id = at.tag_id"
-                                                    + " WHERE lower(t.name) IN ("
-                                                    + placeholders
-                                                    + ")"
-                                                    + " GROUP BY a.id HAVING count(DISTINCT t.id) = "
-                                                    + tagNames.length
-                                                    + ") matched");
-                    for (int i = 0; i < tagNames.length; i++) {
-                        query.setParameter(i + 1, tagNames[i].toLowerCase());
-                    }
-                    return ((Number) query.getSingleResult()).longValue();
-                });
-    }
-
-    private String persistTestArticle(String title) {
-        String slug = slugOf(title);
-        QuarkusTransaction.requiringNew()
-                .run(() -> {
-                    Article article = new Article();
-                    article.title = title;
-                    article.slug = slug;
-                    article.logoUrl = "https://api.idigath.com/logos/test.png";
-                    article.summary = "Test summary";
-                    article.textContent = "Test content";
-                    article.persist();
-                });
+    private String persistTestArticle(String title, String... tagNames) {
+        String slug = ArticleFixtures.persistCommitted(title, tagNames);
+        createdSlugs.add(slug);
+        createdTags.addAll(List.of(tagNames));
         return slug;
     }
 
+    private void deleteArticles(String... slugs) {
+        QuarkusTransaction.requiringNew()
+                .run(() -> {
+                    for (String slug : slugs) {
+                        Article.delete("slug = ?1", slug);
+                    }
+                });
+    }
+
+    private void deleteTags(String... tagNames) {
+        QuarkusTransaction.requiringNew()
+                .run(() -> {
+                    for (String tagName : tagNames) {
+                        Tag.delete("lower(name) = lower(?1)", tagName);
+                    }
+                });
+    }
+
+    private String uniqueTitle(String base) {
+        return base + " " + UUID.randomUUID();
+    }
+
     private static String slugOf(String title) {
-        return title.toLowerCase().replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-+|-+$", "");
+        return ArticleFixtures.slugify(title);
     }
 
     private String articleJson(String title, String summary) {
         return """
         {
           "title": "%s",
-          "logoUrl": "https://api.idigath.com/logos/test.png",
+          "logoUrl": "%s",
           "summary": "%s",
-          "textContent": "Test content",
+          "textContent": "%s",
           "sources": [],
           "tags": []
         }
         """
-                .formatted(title, summary);
+                .formatted(title, TEST_LOGO_URL, summary, TEST_CONTENT);
     }
 
     private String articleJson(String title, String summary, String timestamp) {
         return """
         {
           "title": "%s",
-          "logoUrl": "https://api.idigath.com/logos/test.png",
+          "logoUrl": "%s",
           "summary": "%s",
-          "textContent": "Test content",
+          "textContent": "%s",
           "createdAt": "%s",
           "updatedAt": "%s",
           "sources": [],
           "tags": []
         }
         """
-                .formatted(title, summary, timestamp, timestamp);
+                .formatted(title, TEST_LOGO_URL, summary, TEST_CONTENT, timestamp, timestamp);
     }
 }
