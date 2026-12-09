@@ -32,6 +32,7 @@ Global agent rules (user-level AGENTS.md) apply on top of this file; project con
 - Slug, id and timestamps are read-only in DTOs (5a8e266) — client cannot set them on POST/PUT.
 - No duplicate `@Transactional` on service methods (dba9057) — one per method is enough.
 - OpenAPI lint is intentionally red until auth (#14); do not silence `security-defined` or the RFC 9457 rule (ADR-0003, ADR-0004).
+- Search page size and Hibernate batch fetch are coupled: `ArticleService.SEARCH_PAGE_SIZE` (10) must not exceed `quarkus.hibernate-orm.fetch.batch-size` (16, pinned explicitly in `application.properties`; Quarkus would default to 16 anyway). Measured 2026-12-09 on SQL logs: tags load in one batched `article_id = any (?)` query per page, no per-article loads — so "N+1 on tags in `/search`" is a false positive while batch size covers the page. Lowering batch size or raising the page size beyond it brings the N+1 back.
 
 ## Where to look (key call chains, central classes)
 - REST API: `web/ArticleEndpoint.java` → `service/ArticleService.java` → `entity/Article.java` (Panache)

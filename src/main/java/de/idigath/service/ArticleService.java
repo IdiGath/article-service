@@ -38,6 +38,11 @@ import java.util.stream.Collectors;
  */
 @ApplicationScoped
 public class ArticleService {
+    /**
+     * Page size of the article search; must not exceed {@code
+     * quarkus.hibernate-orm.fetch.batch-size}.
+     */
+    private static final int SEARCH_PAGE_SIZE = 10;
 
     /**
      * Retrieves the article with the given slug (exact match; slugs are stored lowercase).
@@ -94,7 +99,9 @@ public class ArticleService {
                                 .toList()
                         : List.of();
 
-        var articleQuery = Article.findByTitleAndTags(searchText, searchTags).page(searchPage, 10);
+        var articleQuery =
+                Article.findByTitleAndTags(searchText, searchTags)
+                        .page(searchPage, SEARCH_PAGE_SIZE);
 
         List<Article> articleList = articleQuery.list();
         List<ArticlePreviewDto> articlePreviewList = new LinkedList<>();
