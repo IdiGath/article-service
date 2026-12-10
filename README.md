@@ -104,6 +104,8 @@ DEV_LIQUIBASE_USER_PASSWORD=liquibasepassword
 - [Swagger UI](http://localhost:8080/q/swagger-ui/)
 - [OpenAPI Spec](http://localhost:8080/q/openapi)
 - [OpenAPI Spec (JSON)](http://localhost:8080/q/openapi?format=json)
+- [Domain context for API consumers](docs/api/domain-context.md) — what the spec cannot express:
+  slug/title/tag rules, search semantics, error interpretation, completion criteria
 
 ### Linting the spec
 

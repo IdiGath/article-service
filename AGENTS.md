@@ -39,10 +39,11 @@ Global agent rules (user-level AGENTS.md) apply on top of this file; project con
 - Service logic: `service/ArticleService.java` (all business operations)
 - DB schema: `src/main/resources/db/migration/V1..V5`
 - arc42 docs: `docs/architecture/`
+- API domain context: `docs/api/domain-context.md` — semantics the OpenAPI spec cannot express; verified 2026-12-10 against a running instance, update it together with README/arc42 on any public-behavior change
 - OpenAPI spec: generated at `/q/openapi`, definition in `specification/ArticleServiceApp.java`; also stored at build in `target/openapi/` and linted by `make openapi-lint` (ADR-0003/0004)
 
 ## Conventions
-- Case-insensitive exact match for title/slug
+- Case-insensitive exact match for title; slug lookup is exact and case-sensitive (slugs are stored lowercase, any other casing returns 404 — verified 2026-12-10)
 - Errors — RFC 9457 Problem Details (`application/problem+json`)
 - Liquibase migrations: `src/main/resources/db/migration/V1..V5`, validate-only in prod
 - Dev: Quarkus DevServices (PostgreSQL container automatic); prod: docker-compose.yml + explicit migration run
